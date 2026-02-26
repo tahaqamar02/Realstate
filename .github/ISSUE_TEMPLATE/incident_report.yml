@@ -1,0 +1,75 @@
+name: Production incident
+description: Report and track a live-site reliability or security incident
+labels: [incident, high-priority]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for ongoing or recent production incidents.
+
+  - type: input
+    id: title
+    attributes:
+      label: Incident title
+      placeholder: Elevated 5xx rate on /api/properties
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Customer impact
+      options:
+        - Minor
+        - Major
+        - Critical
+    validations:
+      required: true
+
+  - type: input
+    id: started_at
+    attributes:
+      label: Incident start time (UTC)
+      placeholder: 2026-02-24T08:20:00Z
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Affected scope
+      description: Routes/features/users/regions affected
+    validations:
+      required: true
+
+  - type: textarea
+    id: detection
+    attributes:
+      label: Detection signal
+      description: Alert, metric, log query, or user reports
+    validations:
+      required: true
+
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Immediate mitigation
+      description: Actions taken to reduce impact
+    validations:
+      required: true
+
+  - type: textarea
+    id: request_ids
+    attributes:
+      label: Request IDs and log evidence
+      description: Include `requestId`, route, status, and timestamps
+      render: shell
+
+  - type: checkboxes
+    id: follow_up
+    attributes:
+      label: Post-incident follow-up
+      options:
+        - label: Postmortem scheduled
+        - label: SLO/alert thresholds reviewed
+        - label: Permanent fix tracked

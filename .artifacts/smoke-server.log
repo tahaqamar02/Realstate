@@ -1,0 +1,12 @@
+
+> taha-web@0.1.0 start:auto
+> node scripts/start-auto.mjs
+
+Port 3000 is unavailable. Starting on port 3006.
+start:auto launched Next.js (pid=20228, port=3006).
+▲ Next.js 16.1.6
+- Local:         http://localhost:3006
+- Network:       http://169.254.70.175:3006
+
+✓ Starting...
+✓ Ready in 1599ms

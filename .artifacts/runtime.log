@@ -1,0 +1,21 @@
+
+> taha-web@0.1.0 start:auto:verify
+> node scripts/verify-start-auto.mjs
+
+Starting on preferred port 3000.
+start:auto launched Next.js (pid=12680, port=3000).
+▲ Next.js 16.1.6
+- Local:         http://localhost:3000
+- Network:       http://169.254.70.175:3000
+
+✓ Starting...
+✓ Ready in 4.3s
+verify:start-auto healthy on port 3000.
+verify:start-auto endpoint OK / (200).
+{"type":"api_request","route":"api.live.GET","method":"GET","path":"/api/live","status":200,"durationMs":6,"requestId":"fffd832a-62af-4416-8073-72d025794157"}
+verify:start-auto endpoint OK /api/live (200).
+{"type":"api_request","route":"api.health.GET","method":"GET","path":"/api/health","status":200,"durationMs":306,"requestId":"98b5641f-8adc-4289-9ae0-847ef7f3a583"}
+verify:start-auto endpoint OK /api/health (200).
+{"type":"redis_cache_fallback_loader","cacheKey":"cache:public-search:v0:p1:f:{}","maxWaitAttempts":5}
+verify:start-auto endpoint OK /search (200).
+verify:start-auto completed successfully.

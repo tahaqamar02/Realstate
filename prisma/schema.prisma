@@ -1,0 +1,305 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  AGENT
+  ADMIN
+}
+
+enum Purpose {
+  SELL
+  RENT
+}
+
+enum PropertyCategory {
+  HOME
+  COMMERCIAL
+  PLOT
+}
+
+enum PropertyType {
+  HOUSE
+  FLAT
+  UPPER_PORTION
+  LOWER_PORTION
+  GROUND_FLOOR
+  FARM_HOUSE
+  PENT_HOUSE
+  ROOM
+  SHOP
+  OFFICE
+  RUNNING_SHOWROOM
+  RESIDENTIAL_PLOT
+  COMMERCIAL_PLOT
+  OTHER
+}
+
+enum AreaUnit {
+  MARLA
+  KANAL
+  SQ_FT
+  SQ_YD
+}
+
+enum PropertyStatus {
+  ACTIVE
+  PENDING
+  REJECTED
+  EXPIRED
+  DELETED
+  INACTIVE
+  DRAFT
+}
+
+enum PackageType {
+  LISTING
+  SUPER_HOT
+  STORY_AD
+  VIDEO_AD
+}
+
+enum PaymentMethod {
+  CARD
+  EASYPAISA
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum ContactPurpose {
+  COMPLAIN
+  DEAL_DONE
+  OTHER
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  name                 String
+  email                String    @unique
+  emailVerified        DateTime?
+  passwordHash         String?
+  phoneNo              String?
+  role                 UserRole  @default(USER)
+  realEstateAgencyName String?
+  credits              Int       @default(0)
+  image                String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  properties          Property[]
+  favorites           Favorite[]
+  savedSearches       SavedSearch[]
+  transactions        Transaction[]
+  contactSubmissions  ContactSubmission[]
+  accounts            Account[]
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model Property {
+  id                     String         @id @default(cuid())
+  userId                 String
+  purpose                Purpose
+  propertyCategory       PropertyCategory
+  propertyType           PropertyType
+  city                   String
+  locationText           String?
+  latitude               Decimal?
+  longitude              Decimal?
+  areaSize               Decimal
+  areaUnit               AreaUnit
+  price                  Decimal
+  isInstallmentAvailable Boolean        @default(false)
+  isRentalOutProperty    Boolean        @default(false)
+  isReadyForPossession   Boolean        @default(false)
+  beds                   Int?
+  baths                  Int?
+  title                  String
+  description            String
+  status                 PropertyStatus @default(DRAFT)
+  views                  Int            @default(0)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  expiresAt              DateTime?
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images      PropertyImage[]
+  features    PropertyFeature[]
+  favoritedBy Favorite[]
+  transactions Transaction[]
+
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
+  @@index([userId, status, views])
+  @@index([city])
+  @@index([purpose])
+  @@index([propertyCategory])
+  @@index([propertyType])
+  @@index([status])
+  @@index([price])
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([status, price])
+  @@index([status, city, createdAt])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String
+  imageUrl   String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+  @@index([propertyId, sortOrder])
+}
+
+model PropertyFeature {
+  id          String   @id @default(cuid())
+  propertyId  String
+  featureName String
+  createdAt   DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+  @@unique([propertyId, featureName])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+  @@index([userId, createdAt])
+}
+
+model SavedSearch {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String?
+  filtersJson Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Transaction {
+  id               String        @id @default(cuid())
+  userId           String
+  propertyId       String?
+  packageType      PackageType
+  amount           Decimal
+  paymentMethod    PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  gatewayReference String?
+  metadata         Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model ContactSubmission {
+  id        String         @id @default(cuid())
+  userId    String?
+  name      String
+  phone     String?
+  email     String
+  purpose   ContactPurpose
+  message   String
+  proofUrl  String?
+  createdAt DateTime       @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([purpose])
+  @@index([createdAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

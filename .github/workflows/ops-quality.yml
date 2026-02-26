@@ -1,0 +1,90 @@
+name: Ops Quality Gate
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  quality:
+    name: Lint Build Ops SLO
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare env
+        run: cp .env.example .env
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Ops gate
+        run: npm run qa:ops
+
+      - name: Route smoke check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .artifacts
+
+          npm run start:3000 > .artifacts/smoke-server.log 2>&1 &
+          SERVER_PID=$!
+
+          cleanup() {
+            if kill -0 "$SERVER_PID" 2>/dev/null; then
+              kill "$SERVER_PID" || true
+              wait "$SERVER_PID" || true
+            fi
+          }
+          trap cleanup EXIT
+
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3000/api/live >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://localhost:3000/api/live >/dev/null
+          npm run smoke:routes -- --base-url http://localhost:3000 --expect-db auto
+
+      - name: Runtime probe log capture
+        shell: bash
+        env:
+          VERIFY_INCLUDE_SEARCH: "1"
+          CACHE_REDIS_LOG_EVENTS: "true"
+        run: |
+          set -euo pipefail
+          mkdir -p .artifacts
+          npm run start:auto:verify | tee .artifacts/runtime.log
+
+      - name: SLO check (api.live.GET)
+        run: npm run logs:slo -- --file .artifacts/runtime.log --route api.live.GET --min-events 1 --p95-ms 1000 --max-5xx-percent 0
+
+      - name: Cache SLO check
+        run: npm run logs:cache:slo -- --file .artifacts/runtime.log --min-events 1 --max-fallback-rate-percent 100 --max-circuit-trips 0
+
+      - name: Upload runtime artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-logs
+          path: |
+            .artifacts/runtime.log
+            .artifacts/smoke-server.log
